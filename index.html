@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Beni seviyor musun?</title>
+  <style>
+    :root{--bg:#fff8f0;--accent:#ff5c8a;--muted:#444}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--bg),#fff);}
+    .card{width:min(820px,95vw);padding:36px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,0.08);text-align:center;background:white}
+    h1{margin:0 0 18px;font-size:clamp(20px,3.2vw,30px);color:var(--muted)}
+    p.lead{margin:0 0 28px;color:#666}
+    .buttons{display:flex;gap:18px;justify-content:center;align-items:center}
+    button{cursor:pointer;border:0;padding:14px 28px;font-size:18px;border-radius:12px;transition:transform .18s ease, box-shadow .18s ease;font-weight:600}
+    .evet{background:linear-gradient(90deg,#ff7aa2,#ff5c8a);color:#fff;box-shadow:0 6px 18px rgba(255,92,138,0.28)}
+    .hayir{background:#f0f0f0;color:#333}
+
+    /* grow-to-fullscreen state */
+    .fullscreen-yes{position:fixed;top:0;left:0;width:100vw;height:100vh;border-radius:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;z-index:9999;animation:expand .45s ease forwards}
+    @keyframes expand{from{transform:scale(1)}to{transform:scale(1)} }
+
+    /* final smile state */
+    .smile-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ff9fb3,#ffd2e0);color:#7a0b3a;font-size:clamp(48px,10vw,140px);z-index:10000}
+
+    /* small helper for responsiveness */
+    @media (max-width:520px){.buttons{flex-direction:column}button{width:80vw}}
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <h1>Beni seviyor musun?</h1>
+    <p class="lead">Sevgiline göstermek için basit ve eğlenceli bir sayfa. Hayır'a her tıklamada <strong>Evet</strong> daha da büyüyecek 😉</p>
+    <div class="buttons">
+      <button id="evet" class="evet">Evet</button>
+      <button id="hayir" class="hayir">Hayır</button>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const evet = document.getElementById('evet');
+      const hayir = document.getElementById('hayir');
+      let clicks = 0;
+
+      // initial scale factor (1 = 100%)
+      let scale = 1;
+
+      // how much the "evet" grows each time the user clicks Hayır
+      const GROW_PER_CLICK = 0.18; // % of current size
+
+      // when scale reaches this threshold, transform into full-screen takeover
+      const FULLSCREEN_THRESHOLD = 3.2; // tune this value as you like
+
+      function updateEvetTransform(){
+        evet.style.transform = `scale(${scale})`;
+        // make sure the growing button stays visually above
+        evet.style.zIndex = 100 + Math.round(scale*10);
+        // soften box-shadow as it grows
+        evet.style.boxShadow = `0 ${6*scale}px ${18*scale}px rgba(255,92,138,0.18)`;
+      }
+
+      hayir.addEventListener('click', (e) => {
+        clicks++;
+        // increase scale multiplicatively so growth feels natural
+        scale = scale + GROW_PER_CLICK;
+        updateEvetTransform();
+
+        // small playful dodge: move the hayir a bit randomly to annoy it
+        const dx = (Math.random()-0.5)*18;
+        const dy = (Math.random()-0.5)*18;
+        hayir.style.transform = `translate(${dx}px, ${dy}px)`;
+
+        // when big enough, grow to fullscreen takeover
+        if(scale >= FULLSCREEN_THRESHOLD){
+          takeOver();
+        }
+      });
+
+      // clicking Evet when NOT fullscreen simply shows a quick smile toast
+      evet.addEventListener('click', () => {
+        if(document.getElementById('smile')) return; // already shown
+        showSmile();
+      });
+
+      function takeOver(){
+        // remove hayir from interaction
+        hayir.style.pointerEvents = 'none';
+        hayir.style.opacity = '0';
+
+        // expand evet to fullscreen
+        evet.classList.add('fullscreen-yes');
+        // make it fill screen visually
+        evet.style.width = '100vw';
+        evet.style.height = '100vh';
+        evet.style.fontSize = 'min(12vw, 96px)';
+        evet.style.borderRadius = '0';
+        evet.style.transform = 'none';
+        evet.style.display = 'flex';
+        evet.style.alignItems = 'center';
+        evet.style.justifyContent = 'center';
+
+        // when the fullscreen yes is clicked anywhere, show the big smile
+        evet.addEventListener('click', function handler(){
+          evet.removeEventListener('click', handler);
+          showSmile();
+        });
+
+        // optional: also respond to any click on the document to encourage pressing evet
+        document.addEventListener('click', docClick);
+
+        function docClick(e){
+          // if the click wasn't on the smile screen already, trigger the same as clicking evet
+          if(!document.getElementById('smile')){
+            showSmile();
+          }
+        }
+
+      }
+
+      function showSmile(){
+        // remove the card so the smile has full attention
+        const smile = document.createElement('div');
+        smile.id = 'smile';
+        smile.className = 'smile-screen';
+        smile.textContent = ':D';
+        document.body.appendChild(smile);
+
+        // optional: small confetti-like effect (pure CSS/JS minimal)
+        emitConfetti(40);
+      }
+
+      // tiny confetti implementation for fun
+      function emitConfetti(amount){
+        for(let i=0;i<amount;i++){
+          const c = document.createElement('div');
+          c.style.position = 'fixed';
+          c.style.pointerEvents = 'none';
+          c.style.left = Math.random()*100 + 'vw';
+          c.style.top = '-5vh';
+          c.style.width = (6+Math.random()*8) + 'px';
+          c.style.height = (8+Math.random()*10) + 'px';
+          c.style.borderRadius = '2px';
+          c.style.transform = `rotate(${Math.random()*360}deg)`;
+          c.style.background = `hsl(${Math.random()*360} 80% 60%)`;
+          c.style.opacity = 0.95;
+          c.style.zIndex = 11000;
+          document.body.appendChild(c);
+          // fall animation
+          const dur = 1200 + Math.random()*1200;
+          c.animate([{transform: 'translateY(0) rotate(0deg)', opacity:1},{transform:`translateY(${120+Math.random()*80}vh) rotate(${Math.random()*720}deg)`, opacity:0}],{duration:dur, easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish = ()=> c.remove();
+        }
+      }
+
+      // small accessibility: press Enter while focus on yes to trigger
+      evet.addEventListener('keyup', (e)=>{ if(e.key === 'Enter') evet.click(); });
+      hayir.addEventListener('keyup', (e)=>{ if(e.key === 'Enter') hayir.click(); });
+
+      // initialize
+      updateEvetTransform();
+
+    })();
+  </script>
+</body>
+</html>
